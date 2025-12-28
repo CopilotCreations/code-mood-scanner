@@ -1,0 +1,12 @@
+# This Code Does Not Like You - Requirements
+# Python stdlib only - no external dependencies required
+
+# Development dependencies (optional)
+# pytest>=7.0.0          # Testing framework
+# pytest-cov>=4.0.0      # Coverage reporting
+# black>=23.0.0          # Code formatting
+# mypy>=1.0.0            # Type checking
+
+# Note: This project uses Python standard library only.
+# The development dependencies above are optional and only needed
+# for running tests with coverage, formatting, and type checking.
