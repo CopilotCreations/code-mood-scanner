@@ -54,6 +54,14 @@ class NoDocstringWithException(BaseHeuristic):
     max_points = 20
     
     def evaluate(self, func: FunctionInfo) -> HeuristicResult:
+        """Evaluate if a function raises exceptions without documentation.
+
+        Args:
+            func: Function information to analyze.
+
+        Returns:
+            HeuristicResult with points based on undocumented exception usage.
+        """
         if not func.docstring and func.raises:
             exception_types = ', '.join(func.raises[:3])
             return HeuristicResult(
@@ -90,6 +98,14 @@ class BareRaiseOrAssert(BaseHeuristic):
     max_points = 15
     
     def evaluate(self, func: FunctionInfo) -> HeuristicResult:
+        """Evaluate if a function uses bare raise or assert statements.
+
+        Args:
+            func: Function information to analyze.
+
+        Returns:
+            HeuristicResult with points based on bare raise/assert usage.
+        """
         points = 0
         details = []
         
@@ -129,6 +145,14 @@ class ShortErrorMessages(BaseHeuristic):
     MIN_MESSAGE_LENGTH = 20
     
     def evaluate(self, func: FunctionInfo) -> HeuristicResult:
+        """Evaluate if a function has unhelpfully short error messages.
+
+        Args:
+            func: Function information to analyze.
+
+        Returns:
+            HeuristicResult with points based on error message quality.
+        """
         short_messages = []
         
         for node in ast.walk(func.ast_node):
@@ -168,6 +192,14 @@ class PublicFunctionNoValidation(BaseHeuristic):
     max_points = 15
     
     def evaluate(self, func: FunctionInfo) -> HeuristicResult:
+        """Evaluate if a public function lacks input validation.
+
+        Args:
+            func: Function information to analyze.
+
+        Returns:
+            HeuristicResult with points based on missing validation.
+        """
         if not func.is_public:
             return HeuristicResult(
                 heuristic_name=self.name,
@@ -215,6 +247,14 @@ class MultipleExitPaths(BaseHeuristic):
     max_points = 10
     
     def evaluate(self, func: FunctionInfo) -> HeuristicResult:
+        """Evaluate if a function has too many exit paths.
+
+        Args:
+            func: Function information to analyze.
+
+        Returns:
+            HeuristicResult with points based on exit path complexity.
+        """
         # Count distinct exit paths (returns + raises)
         exit_paths = func.return_count + len(func.raises)
         
@@ -268,6 +308,14 @@ class HostileComments(BaseHeuristic):
     ]
     
     def evaluate(self, func: FunctionInfo) -> HeuristicResult:
+        """Evaluate if a function contains hostile or confusing comments.
+
+        Args:
+            func: Function information to analyze.
+
+        Returns:
+            HeuristicResult with points based on hostile comment patterns.
+        """
         found_patterns = []
         
         for comment in func.comments:
@@ -306,6 +354,14 @@ class MagicConstants(BaseHeuristic):
     max_points = 10
     
     def evaluate(self, func: FunctionInfo) -> HeuristicResult:
+        """Evaluate if a function uses unexplained magic constants.
+
+        Args:
+            func: Function information to analyze.
+
+        Returns:
+            HeuristicResult with points based on magic constant usage.
+        """
         if func.magic_constants:
             count = len(func.magic_constants)
             points = min(count * 3, self.max_points)
@@ -337,6 +393,14 @@ class GlobalStateDependency(BaseHeuristic):
     max_points = 15
     
     def evaluate(self, func: FunctionInfo) -> HeuristicResult:
+        """Evaluate if a function silently depends on global state.
+
+        Args:
+            func: Function information to analyze.
+
+        Returns:
+            HeuristicResult with points based on global state dependencies.
+        """
         if func.global_refs:
             unique_refs = list(set(func.global_refs))
             points = min(len(unique_refs) * 4, self.max_points)
@@ -367,6 +431,14 @@ class ImplicitPreconditions(BaseHeuristic):
     max_points = 15
     
     def evaluate(self, func: FunctionInfo) -> HeuristicResult:
+        """Evaluate if a function has implicit preconditions callers must guess.
+
+        Args:
+            func: Function information to analyze.
+
+        Returns:
+            HeuristicResult with points based on implicit contract complexity.
+        """
         args = func.ast_node.args
         total_args = (
             len(args.args) + len(args.posonlyargs) + 

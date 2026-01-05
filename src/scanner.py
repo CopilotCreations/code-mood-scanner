@@ -142,16 +142,26 @@ class Scanner:
         )
     
     def _is_top_level(self, tree: ast.Module, node: ast.AST) -> bool:
-        """Check if a node is at the module level (not nested in a class)."""
+        """Check if a node is at the module level (not nested in a class).
+
+        Args:
+            tree: The parsed AST module.
+            node: The AST node to check.
+
+        Returns:
+            True if the node is a direct child of the module, False otherwise.
+        """
         for top_node in tree.body:
             if top_node is node:
                 return True
         return False
     
     def _extract_comments(self, filepath: Path) -> dict:
-        """
-        Extract comments from a file using tokenize.
-        
+        """Extract comments from a file using tokenize.
+
+        Args:
+            filepath: Path to the Python file.
+
         Returns:
             Dictionary mapping line numbers to comment text.
         """
@@ -173,7 +183,17 @@ class Scanner:
         source_lines: List[str],
         comments: dict
     ) -> FunctionInfo:
-        """Extract detailed information from a function node."""
+        """Extract detailed information from a function node.
+
+        Args:
+            node: The function definition AST node.
+            filepath: Path to the source file.
+            source_lines: List of source code lines.
+            comments: Dictionary mapping line numbers to comments.
+
+        Returns:
+            FunctionInfo object containing extracted function details.
+        """
         is_public = not node.name.startswith('_')
         docstring = ast.get_docstring(node)
         
@@ -197,8 +217,17 @@ class Scanner:
         node: ast.FunctionDef,
         func_info: FunctionInfo,
         comments: dict
-    ):
-        """Analyze a function's body for hostility signals."""
+    ) -> None:
+        """Analyze a function's body for hostility signals.
+
+        Extracts information about raises, asserts, returns, validation
+        patterns, magic constants, global references, and comments.
+
+        Args:
+            node: The function definition AST node.
+            func_info: FunctionInfo object to populate with analysis results.
+            comments: Dictionary mapping line numbers to comments.
+        """
         for child in ast.walk(node):
             # Track raises
             if isinstance(child, ast.Raise):
@@ -242,7 +271,14 @@ class Scanner:
                 func_info.comments.append(comment)
     
     def _get_exception_type(self, exc_node: ast.AST) -> str:
-        """Get the exception type from a raise statement."""
+        """Get the exception type from a raise statement.
+
+        Args:
+            exc_node: The exception AST node from a raise statement.
+
+        Returns:
+            The name of the exception type, or "unknown" if it cannot be determined.
+        """
         if isinstance(exc_node, ast.Call):
             if isinstance(exc_node.func, ast.Name):
                 return exc_node.func.id
@@ -259,7 +295,17 @@ class Scanner:
         source_lines: List[str],
         comments: dict
     ) -> ClassInfo:
-        """Extract detailed information from a class node."""
+        """Extract detailed information from a class node.
+
+        Args:
+            node: The class definition AST node.
+            filepath: Path to the source file.
+            source_lines: List of source code lines.
+            comments: Dictionary mapping line numbers to comments.
+
+        Returns:
+            ClassInfo object containing extracted class details and methods.
+        """
         is_public = not node.name.startswith('_')
         docstring = ast.get_docstring(node)
         

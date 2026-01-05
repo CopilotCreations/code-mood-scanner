@@ -82,25 +82,53 @@ class ConsoleReporter:
         self.public_only = public_only
     
     def _get_emoji(self, level: HostilityLevel) -> str:
-        """Get emoji for level, using ASCII fallback when colors disabled."""
+        """Get emoji for level, using ASCII fallback when colors disabled.
+
+        Args:
+            level: The hostility level to get an emoji for.
+
+        Returns:
+            The emoji character or ASCII equivalent for the hostility level.
+        """
         if self.use_color:
             return self.LEVEL_EMOJIS.get(level, "?")
         return self.LEVEL_EMOJIS_ASCII.get(level, "?")
     
     def _color(self, text: str, color: str) -> str:
-        """Apply color to text if colors are enabled."""
+        """Apply color to text if colors are enabled.
+
+        Args:
+            text: The text to colorize.
+            color: The ANSI color code to apply.
+
+        Returns:
+            The text wrapped with ANSI color codes, or unmodified text if
+            colors are disabled.
+        """
         if self.use_color:
             return f"{color}{text}{Colors.RESET}"
         return text
     
     def _bold(self, text: str) -> str:
-        """Make text bold if colors are enabled."""
+        """Make text bold if colors are enabled.
+
+        Args:
+            text: The text to make bold.
+
+        Returns:
+            The text wrapped with ANSI bold codes, or unmodified text if
+            colors are disabled.
+        """
         if self.use_color:
             return f"{Colors.BOLD}{text}{Colors.RESET}"
         return text
     
     def report_header(self):
-        """Print the report header."""
+        """Print the report header.
+
+        Outputs a decorative banner with the tool name and version to the
+        configured output stream.
+        """
         if self.use_color:
             banner = """
 ╔════════════════════════════════════════════════════════════════╗
@@ -241,7 +269,11 @@ class ConsoleReporter:
         self.output.write("\n")
     
     def report_footer(self):
-        """Print the report footer."""
+        """Print the report footer.
+
+        Outputs a closing message reminding users that the tool detects
+        patterns rather than intent.
+        """
         if self.use_color:
             footer = """
 ────────────────────────────────────────────────────────────────

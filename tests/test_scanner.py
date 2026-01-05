@@ -16,7 +16,14 @@ from src.scanner import Scanner, FunctionInfo, ModuleInfo, ClassInfo
 
 
 def create_temp_file(content: str) -> Path:
-    """Create a temporary file that's Windows-compatible."""
+    """Create a temporary file that's Windows-compatible.
+
+    Args:
+        content: The text content to write to the temporary file.
+
+    Returns:
+        Path object pointing to the created temporary file.
+    """
     fd, path = tempfile.mkstemp(suffix='.py')
     os.close(fd)  # Close immediately to avoid Windows lock
     Path(path).write_text(content, encoding='utf-8')
@@ -24,7 +31,14 @@ def create_temp_file(content: str) -> Path:
 
 
 def cleanup_temp_file(path: Path):
-    """Safely clean up temp file on Windows."""
+    """Safely clean up temp file on Windows.
+
+    Forces garbage collection to release file handles before attempting
+    to delete the file. Silently ignores PermissionError on Windows.
+
+    Args:
+        path: Path object pointing to the temporary file to delete.
+    """
     gc.collect()  # Force garbage collection to release file handles
     try:
         if path.exists():
@@ -37,26 +51,42 @@ class TestScanner(TestCase):
     """Tests for the Scanner class."""
     
     def test_init_with_valid_path(self):
-        """Test scanner initialization with valid path."""
+        """Test scanner initialization with valid path.
+
+        Verifies that the Scanner correctly stores the provided path
+        when initialized with an existing directory.
+        """
         with tempfile.TemporaryDirectory() as tmpdir:
             scanner = Scanner(tmpdir)
             self.assertEqual(scanner.path, Path(tmpdir))
     
     def test_init_with_invalid_path(self):
-        """Test scanner initialization with non-existent path."""
+        """Test scanner initialization with non-existent path.
+
+        Verifies that Scanner raises FileNotFoundError when initialized
+        with a path that does not exist.
+        """
         with self.assertRaises(FileNotFoundError) as context:
             Scanner("/nonexistent/path/that/does/not/exist")
         self.assertIn("does not exist", str(context.exception))
     
     def test_discover_files_empty_directory(self):
-        """Test file discovery in empty directory."""
+        """Test file discovery in empty directory.
+
+        Verifies that discover_files returns an empty list when
+        scanning a directory with no Python files.
+        """
         with tempfile.TemporaryDirectory() as tmpdir:
             scanner = Scanner(tmpdir)
             files = list(scanner.discover_files())
             self.assertEqual(files, [])
     
     def test_discover_files_with_python_files(self):
-        """Test file discovery with Python files."""
+        """Test file discovery with Python files.
+
+        Verifies that discover_files finds only .py files and ignores
+        other file types in the directory.
+        """
         with tempfile.TemporaryDirectory() as tmpdir:
             # Create test Python files
             Path(tmpdir, "test1.py").write_text("# test1")
@@ -70,7 +100,11 @@ class TestScanner(TestCase):
             self.assertTrue(all(f.suffix == '.py' for f in files))
     
     def test_discover_files_ignores_pycache(self):
-        """Test that __pycache__ directories are ignored."""
+        """Test that __pycache__ directories are ignored.
+
+        Verifies that discover_files excludes Python files located
+        within __pycache__ directories.
+        """
         with tempfile.TemporaryDirectory() as tmpdir:
             # Create files in __pycache__
             pycache = Path(tmpdir, "__pycache__")
@@ -87,7 +121,11 @@ class TestScanner(TestCase):
             self.assertEqual(files[0].name, "main.py")
     
     def test_discover_files_ignores_venv(self):
-        """Test that venv directories are ignored."""
+        """Test that venv directories are ignored.
+
+        Verifies that discover_files excludes Python files located
+        within virtual environment directories.
+        """
         with tempfile.TemporaryDirectory() as tmpdir:
             venv = Path(tmpdir, "venv")
             venv.mkdir()
@@ -102,7 +140,11 @@ class TestScanner(TestCase):
             self.assertEqual(files[0].name, "app.py")
     
     def test_discover_single_file(self):
-        """Test scanning a single Python file."""
+        """Test scanning a single Python file.
+
+        Verifies that Scanner can be initialized with a single file path
+        instead of a directory, and discover_files returns that file.
+        """
         path = create_temp_file("# single file")
         try:
             scanner = Scanner(str(path))
@@ -114,7 +156,11 @@ class TestScanner(TestCase):
             cleanup_temp_file(path)
     
     def test_parse_file_simple_function(self):
-        """Test parsing a file with a simple function."""
+        """Test parsing a file with a simple function.
+
+        Verifies that parse_file correctly extracts function name,
+        docstring, and public visibility from a simple function definition.
+        """
         path = create_temp_file('''
 def hello(name):
     """Say hello to someone."""
@@ -133,7 +179,11 @@ def hello(name):
             cleanup_temp_file(path)
     
     def test_parse_file_with_class(self):
-        """Test parsing a file with a class and methods."""
+        """Test parsing a file with a class and methods.
+
+        Verifies that parse_file correctly extracts class information
+        including class name, docstring, and method definitions.
+        """
         path = create_temp_file('''
 class Calculator:
     """A simple calculator."""
@@ -157,7 +207,11 @@ class Calculator:
             cleanup_temp_file(path)
     
     def test_parse_file_with_raises(self):
-        """Test parsing a function that raises exceptions."""
+        """Test parsing a function that raises exceptions.
+
+        Verifies that parse_file correctly identifies and records
+        all exception types raised within a function.
+        """
         path = create_temp_file('''
 def validate(x):
     if x < 0:
@@ -176,7 +230,11 @@ def validate(x):
             cleanup_temp_file(path)
     
     def test_parse_file_with_asserts(self):
-        """Test parsing a function with assert statements."""
+        """Test parsing a function with assert statements.
+
+        Verifies that parse_file correctly counts the number of
+        assert statements within a function.
+        """
         path = create_temp_file('''
 def risky(x):
     assert x is not None
@@ -193,7 +251,11 @@ def risky(x):
             cleanup_temp_file(path)
     
     def test_parse_file_with_syntax_error(self):
-        """Test parsing a file with syntax errors returns None."""
+        """Test parsing a file with syntax errors returns None.
+
+        Verifies that parse_file gracefully handles files with syntax
+        errors by returning None instead of raising an exception.
+        """
         path = create_temp_file("def broken(\n  no closing paren")
         try:
             scanner = Scanner(str(path))
@@ -204,7 +266,11 @@ def risky(x):
             cleanup_temp_file(path)
     
     def test_parse_file_private_function(self):
-        """Test that private functions are identified."""
+        """Test that private functions are identified.
+
+        Verifies that parse_file correctly identifies functions as private
+        when their names start with underscores, and public otherwise.
+        """
         path = create_temp_file('''
 def _private_func():
     pass
@@ -227,7 +293,11 @@ def public_func():
             cleanup_temp_file(path)
     
     def test_parse_file_with_validation(self):
-        """Test detection of validation patterns."""
+        """Test detection of validation patterns.
+
+        Verifies that parse_file detects functions that contain
+        input validation logic such as isinstance checks.
+        """
         path = create_temp_file('''
 def validated(x):
     if not isinstance(x, int):
@@ -244,7 +314,11 @@ def validated(x):
             cleanup_temp_file(path)
     
     def test_parse_file_with_magic_constants(self):
-        """Test detection of magic constants."""
+        """Test detection of magic constants.
+
+        Verifies that parse_file identifies magic numbers and constants
+        that are assigned to variables within functions.
+        """
         path = create_temp_file('''
 def magic():
     timeout = 42
@@ -263,7 +337,11 @@ def magic():
             cleanup_temp_file(path)
     
     def test_scan_yields_modules(self):
-        """Test that scan() yields ModuleInfo objects."""
+        """Test that scan() yields ModuleInfo objects.
+
+        Verifies that the scan method yields ModuleInfo instances
+        for each Python file found in the target directory.
+        """
         with tempfile.TemporaryDirectory() as tmpdir:
             Path(tmpdir, "mod1.py").write_text("def func1(): pass")
             Path(tmpdir, "mod2.py").write_text("def func2(): pass")
@@ -275,7 +353,11 @@ def magic():
             self.assertTrue(all(isinstance(m, ModuleInfo) for m in modules))
     
     def test_parse_file_with_global_refs(self):
-        """Test detection of global references."""
+        """Test detection of global references.
+
+        Verifies that parse_file correctly identifies and records
+        global variable references within functions.
+        """
         path = create_temp_file('''
 CONFIG = {"key": "value"}
 
@@ -293,7 +375,11 @@ def uses_global():
             cleanup_temp_file(path)
     
     def test_parse_file_return_count(self):
-        """Test counting return statements."""
+        """Test counting return statements.
+
+        Verifies that parse_file correctly counts all return
+        statements within a function, including early returns.
+        """
         path = create_temp_file('''
 def multi_return(x):
     if x < 0:
@@ -318,7 +404,11 @@ class TestFunctionInfo(TestCase):
     """Tests for FunctionInfo dataclass."""
     
     def test_function_info_defaults(self):
-        """Test FunctionInfo default values."""
+        """Test FunctionInfo default values.
+
+        Verifies that FunctionInfo dataclass fields have correct
+        default values when not explicitly provided.
+        """
         node = ast.parse("def test(): pass").body[0]
         info = FunctionInfo(
             name="test",

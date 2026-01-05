@@ -23,7 +23,21 @@ from src.reporter import ConsoleReporter, JsonReporter
 
 
 def parse_args():
-    """Parse command line arguments."""
+    """Parse command line arguments.
+
+    Configures and parses command line arguments for the hostile code detector,
+    including options for filtering, output format, and verbosity.
+
+    Returns:
+        argparse.Namespace: Parsed command line arguments with the following attributes:
+            - path (str): Path to file or directory to scan.
+            - min_score (int): Minimum hostility score threshold (0-100).
+            - public_only (bool): Whether to analyze only public functions.
+            - json (bool): Whether to output results as JSON.
+            - summary (bool): Whether to show only summary statistics.
+            - no_color (bool): Whether to disable colored output.
+            - verbose (bool): Whether to show detailed heuristic breakdown.
+    """
     parser = argparse.ArgumentParser(
         prog="this_code_does_not_like_you",
         description="Detect hostile, unwelcoming, or punishing code patterns.",
@@ -85,7 +99,16 @@ def parse_args():
 
 
 def main():
-    """Main entry point."""
+    """Main entry point for the hostile code detector.
+
+    Orchestrates the scanning, scoring, and reporting of hostile code patterns.
+    Scans the specified path, scores each module for hostility, and outputs
+    results via the configured reporter.
+
+    Raises:
+        SystemExit: Exits with code 1 if the path doesn't exist or scanning fails,
+            code 2 if hostile functions are found, or code 0 on success.
+    """
     args = parse_args()
     
     # Validate path

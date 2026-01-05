@@ -26,7 +26,18 @@ def make_simple_function(
     raises: list = None,
     asserts: int = 0
 ) -> FunctionInfo:
-    """Create a simple FunctionInfo for testing."""
+    """Create a simple FunctionInfo for testing.
+
+    Args:
+        name: The name of the function. Defaults to "test_func".
+        docstring: The docstring for the function. Defaults to None.
+        is_public: Whether the function is public. Defaults to True.
+        raises: List of exception names the function raises. Defaults to None.
+        asserts: Number of assert statements in the function. Defaults to 0.
+
+    Returns:
+        A FunctionInfo object configured with the provided parameters.
+    """
     code = f"def {name}(): pass"
     node = ast.parse(code).body[0]
     
@@ -52,7 +63,11 @@ class TestHostilityLevel(TestCase):
     """Tests for HostilityLevel enum."""
     
     def test_all_levels_exist(self):
-        """Test that all expected levels exist."""
+        """Test that all expected levels exist.
+
+        Verifies that all five hostility levels are defined in the enum
+        and can be instantiated without error.
+        """
         levels = [
             HostilityLevel.FRIENDLY,
             HostilityLevel.COLD_BUT_FAIR,
@@ -63,7 +78,11 @@ class TestHostilityLevel(TestCase):
         self.assertEqual(len(levels), 5)
     
     def test_level_values(self):
-        """Test that levels have correct string values."""
+        """Test that levels have correct string values.
+
+        Verifies that the FRIENDLY and PUNISHING levels have their
+        expected human-readable string values.
+        """
         self.assertEqual(HostilityLevel.FRIENDLY.value, "Friendly")
         self.assertEqual(HostilityLevel.PUNISHING.value, "Punishing")
 
@@ -72,13 +91,21 @@ class TestScorer(TestCase):
     """Tests for the Scorer class."""
     
     def test_init_default_heuristics(self):
-        """Test scorer initialization with default heuristics."""
+        """Test scorer initialization with default heuristics.
+
+        Verifies that a Scorer instance is created with at least one
+        heuristic and a positive maximum possible score.
+        """
         scorer = Scorer()
         self.assertGreater(len(scorer.heuristics), 0)
         self.assertGreater(scorer.max_possible, 0)
     
     def test_score_function_friendly(self):
-        """Test scoring a friendly function."""
+        """Test scoring a friendly function.
+
+        Verifies that a well-documented public function receives a low
+        hostility score (normalized score <= 30).
+        """
         func = make_simple_function(
             docstring="A well-documented function.",
             is_public=True
@@ -91,7 +118,12 @@ class TestScorer(TestCase):
         self.assertLessEqual(score.normalized_score, 30)
     
     def test_score_function_hostile(self):
-        """Test scoring a hostile function."""
+        """Test scoring a hostile function.
+
+        Verifies that a function without documentation, that raises
+        multiple exceptions and has many asserts, receives a positive
+        hostility score.
+        """
         func = make_simple_function(
             docstring=None,
             is_public=True,
@@ -105,37 +137,57 @@ class TestScorer(TestCase):
         self.assertGreater(score.normalized_score, 0)
     
     def test_classification_friendly(self):
-        """Test that low scores get FRIENDLY classification."""
+        """Test that low scores get FRIENDLY classification.
+
+        Verifies that a score of 5 is classified as FRIENDLY.
+        """
         scorer = Scorer()
         level = scorer._classify(5)
         self.assertEqual(level, HostilityLevel.FRIENDLY)
     
     def test_classification_cold_but_fair(self):
-        """Test that moderate scores get COLD_BUT_FAIR classification."""
+        """Test that moderate scores get COLD_BUT_FAIR classification.
+
+        Verifies that a score of 20 is classified as COLD_BUT_FAIR.
+        """
         scorer = Scorer()
         level = scorer._classify(20)
         self.assertEqual(level, HostilityLevel.COLD_BUT_FAIR)
     
     def test_classification_only_works_if_you_know(self):
-        """Test mid-range classification."""
+        """Test mid-range classification.
+
+        Verifies that a score of 40 is classified as ONLY_WORKS_IF_YOU_KNOW.
+        """
         scorer = Scorer()
         level = scorer._classify(40)
         self.assertEqual(level, HostilityLevel.ONLY_WORKS_IF_YOU_KNOW)
     
     def test_classification_actively_hostile(self):
-        """Test high score classification."""
+        """Test high score classification.
+
+        Verifies that a score of 60 is classified as ACTIVELY_HOSTILE.
+        """
         scorer = Scorer()
         level = scorer._classify(60)
         self.assertEqual(level, HostilityLevel.ACTIVELY_HOSTILE)
     
     def test_classification_punishing(self):
-        """Test very high score classification."""
+        """Test very high score classification.
+
+        Verifies that a score of 80 is classified as PUNISHING.
+        """
         scorer = Scorer()
         level = scorer._classify(80)
         self.assertEqual(level, HostilityLevel.PUNISHING)
     
     def test_score_module(self):
-        """Test scoring a module."""
+        """Test scoring a module.
+
+        Verifies that scoring a module with two functions returns a
+        ModuleScore with scores for both functions and a non-negative
+        average score.
+        """
         func1 = make_simple_function("func1", docstring="Good function")
         func2 = make_simple_function("func2", raises=["Exception"])
         
@@ -155,7 +207,11 @@ class TestScorer(TestCase):
         self.assertGreaterEqual(module_score.average_score, 0)
     
     def test_score_module_with_class(self):
-        """Test scoring a module with a class."""
+        """Test scoring a module with a class.
+
+        Verifies that class methods are scored and their names are
+        prefixed with the class name (e.g., "TestClass.method").
+        """
         method = make_simple_function("method", docstring="A method")
         cls = ClassInfo(
             name="TestClass",
@@ -181,7 +237,11 @@ class TestScorer(TestCase):
         self.assertEqual(module_score.function_scores[0].function_name, "TestClass.method")
     
     def test_generate_summary(self):
-        """Test summary generation."""
+        """Test summary generation.
+
+        Verifies that generating a summary from a single module with
+        two functions produces correct file and function counts.
+        """
         func1 = make_simple_function("func1")
         func2 = make_simple_function("func2", raises=["Exception"])
         
@@ -202,7 +262,11 @@ class TestScorer(TestCase):
         self.assertEqual(summary.total_functions, 2)
     
     def test_generate_summary_with_min_score(self):
-        """Test summary generation with minimum score filter."""
+        """Test summary generation with minimum score filter.
+
+        Verifies that a friendly function with a low score is excluded
+        from top_offenders when min_score is set to 50.
+        """
         func = make_simple_function("func", docstring="Good function")
         
         module = ModuleInfo(
@@ -221,7 +285,11 @@ class TestScorer(TestCase):
         self.assertEqual(len(summary.top_offenders), 0)
     
     def test_explanation_generated(self):
-        """Test that explanations are generated."""
+        """Test that explanations are generated.
+
+        Verifies that scoring a function produces a non-empty string
+        explanation describing the hostility factors.
+        """
         func = make_simple_function("test")
         
         scorer = Scorer()
@@ -235,7 +303,11 @@ class TestFunctionScore(TestCase):
     """Tests for FunctionScore dataclass."""
     
     def test_to_dict(self):
-        """Test FunctionScore to_dict conversion."""
+        """Test FunctionScore to_dict conversion.
+
+        Verifies that a FunctionScore can be converted to a dictionary
+        with the expected keys and values for serialization.
+        """
         from src.heuristics import HeuristicResult
         
         result = HeuristicResult(
@@ -273,7 +345,11 @@ class TestModuleScore(TestCase):
     """Tests for ModuleScore dataclass."""
     
     def test_to_dict(self):
-        """Test ModuleScore to_dict conversion."""
+        """Test ModuleScore to_dict conversion.
+
+        Verifies that a ModuleScore can be converted to a dictionary
+        with the expected keys and values for serialization.
+        """
         module_score = ModuleScore(
             filepath="/test.py",
             function_scores=[],
@@ -293,7 +369,12 @@ class TestScanSummary(TestCase):
     """Tests for ScanSummary dataclass."""
     
     def test_to_dict(self):
-        """Test ScanSummary to_dict conversion."""
+        """Test ScanSummary to_dict conversion.
+
+        Verifies that a ScanSummary can be converted to a dictionary
+        with the expected keys and values for serialization, including
+        the classification breakdown with human-readable level names.
+        """
         summary = ScanSummary(
             total_files=10,
             total_functions=50,

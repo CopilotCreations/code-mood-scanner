@@ -37,7 +37,12 @@ class FunctionScore:
     explanation: str
     
     def to_dict(self) -> dict:
-        """Convert to dictionary for JSON output."""
+        """Convert to dictionary for JSON output.
+
+        Returns:
+            dict: Dictionary representation of the function score with all
+                heuristic results that contributed points.
+        """
         return {
             "function": self.function_name,
             "file": self.filepath,
@@ -71,7 +76,12 @@ class ModuleScore:
     classification: HostilityLevel
     
     def to_dict(self) -> dict:
-        """Convert to dictionary for JSON output."""
+        """Convert to dictionary for JSON output.
+
+        Returns:
+            dict: Dictionary representation of the module score including
+                all function scores.
+        """
         return {
             "file": self.filepath,
             "average_score": round(self.average_score, 1),
@@ -92,7 +102,12 @@ class ScanSummary:
     top_offenders: List[FunctionScore]
     
     def to_dict(self) -> dict:
-        """Convert to dictionary for JSON output."""
+        """Convert to dictionary for JSON output.
+
+        Returns:
+            dict: Dictionary representation of the scan summary including
+                classification breakdown and top offenders.
+        """
         return {
             "total_files": self.total_files,
             "total_functions": self.total_functions,
@@ -294,7 +309,14 @@ class Scorer:
         )
     
     def _classify(self, score: int) -> HostilityLevel:
-        """Classify a score into a hostility level."""
+        """Classify a normalized score into a hostility level.
+
+        Args:
+            score: Normalized score on 0-100 scale.
+
+        Returns:
+            HostilityLevel: The classification level based on threshold ranges.
+        """
         for level, (low, high) in self.THRESHOLDS.items():
             if low <= score <= high:
                 return level
@@ -305,7 +327,16 @@ class Scorer:
         classification: HostilityLevel, 
         results: List[HeuristicResult]
     ) -> str:
-        """Generate a humorous explanation based on the classification and results."""
+        """Generate a humorous explanation based on the classification and results.
+
+        Args:
+            classification: The hostility level classification.
+            results: List of heuristic results from evaluation.
+
+        Returns:
+            str: A witty explanation string, with top issues appended for
+                hostile classifications.
+        """
         import random
         
         base_explanation = random.choice(self.EXPLANATIONS[classification])
